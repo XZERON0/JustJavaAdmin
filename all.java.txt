@@ -1,0 +1,310 @@
+\n# =================\n# ФАЙЛ: JpaEntityDiscovery.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/discovery/JpaEntityDiscovery.java\n# =================\n
+package com.reightvoid.jja.discovery;
+
+public class JpaEntityDiscovery {
+    
+}
+\n# =================\n# ФАЙЛ: RelationshipMetadata.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/metadata/RelationshipMetadata.java\n# =================\n
+package com.reightvoid.jja.metadata;
+
+public class RelationshipMetadata {
+    
+}
+\n# =================\n# ФАЙЛ: FieldMetadata.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/metadata/FieldMetadata.java\n# =================\n
+package com.reightvoid.jja.metadata;
+
+public class FieldMetadata {
+    
+}
+\n# =================\n# ФАЙЛ: EntityMetadataService.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/metadata/EntityMetadataService.java\n# =================\n
+package com.reightvoid.jja.metadata;
+
+public class EntityMetadataService {
+    
+}
+\n# =================\n# ФАЙЛ: AdminRegistry.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/core/AdminRegistry.java\n# =================\n
+package com.reightvoid.jja.core;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Collection;
+import java.util.List;
+
+public class AdminRegistry {
+    private final Map<String, AdminModelDefinition> models = new LinkedHashMap<>();
+
+    public void register(AdminModelDefinition definition) {
+        Objects.requireNonNull(definition);
+        String path = definition.path();
+        if (path == null || !path.matches("[a-z][a-z0-9-]*")) {
+            throw new IllegalArgumentException("Invalid admin model path: " + path);
+        }
+        if (definition.entityClass() == null
+                || definition.name() == null
+                || definition.name().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Invalid admin model definition");
+        }
+
+        if (models.containsKey(path)) {
+            throw new IllegalArgumentException(
+                    "Model already registered: " + path);
+        }
+        models.put(path, definition);
+    }
+
+    public AdminModelDefinition get(String path) {
+        return models.get(path);
+    }
+
+    public Collection<AdminModelDefinition> getAll() {
+        return List.copyOf(models.values());
+    }
+}
+\n# =================\n# ФАЙЛ: AdminModelDefinition.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/core/AdminModelDefinition.java\n# =================\n
+package com.reightvoid.jja.core;
+
+import com.reightvoid.jja.api.AdminModelConfig;
+
+public record AdminModelDefinition (
+    Class<?> entityClass, 
+    AdminModelConfig config
+) {
+    public String name()
+    {
+        return config.getName();
+    }
+    public String path(){
+        return config.getPath();
+    }
+}
+\n# =================\n# ФАЙЛ: AdminModelDescriptor.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/core/AdminModelDescriptor.java\n# =================\n
+package com.reightvoid.jja.core;
+
+public class AdminModelDescriptor {
+    
+}
+\n# =================\n# ФАЙЛ: EntityQueryService.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/data/EntityQueryService.java\n# =================\n
+package com.reightvoid.jja.data;
+
+public class EntityQueryService {
+    
+}
+\n# =================\n# ФАЙЛ: EntityMutationService.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/data/EntityMutationService.java\n# =================\n
+package com.reightvoid.jja.data;
+
+public class EntityMutationService {
+    
+}
+\n# =================\n# ФАЙЛ: EntityDataService.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/data/EntityDataService.java\n# =================\n
+package com.reightvoid.jja.data;
+
+public class EntityDataService {
+    
+}
+\n# =================\n# ФАЙЛ: AdminController.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/controller/AdminController.java\n# =================\n
+package com.reightvoid.jja.controller;
+
+import java.util.Collection;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.reightvoid.jja.core.AdminModelDefinition;
+import com.reightvoid.jja.core.AdminRegistry;
+
+@RestController 
+@RequestMapping("/admin/api")
+public class AdminController {
+    private final AdminRegistry registry;
+    public AdminController(AdminRegistry registry){
+        this.registry = registry;
+    }
+    @GetMapping("/models")
+    public Collection<AdminModelDefinition> get()
+    {
+        return registry.getAll();
+    } 
+}
+\n# =================\n# ФАЙЛ: JjaAdmin.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/api/JjaAdmin.java\n# =================\n
+package com.reightvoid.jja.api;
+
+import java.util.function.Consumer;
+
+import com.reightvoid.jja.core.AdminModelDefinition;
+import com.reightvoid.jja.core.AdminRegistry;
+
+public class JjaAdmin {
+    private final AdminRegistry registry;
+
+    public JjaAdmin(AdminRegistry registry) {
+        this.registry = registry;
+    }
+
+    public static JjaAdmin create(AdminRegistry registry) {
+        return new JjaAdmin(registry);
+    }
+     public JjaAdmin register(Class<?> entityClass) {
+        return register(entityClass, config -> {});
+    }
+
+
+    public JjaAdmin register(
+            Class<?> entityClass,
+            Consumer<AdminModelConfig> customizer) {
+                AdminModelConfig config = new AdminModelConfig();
+                config.name(entityClass.getSimpleName());
+                config.path(entityClass.getSimpleName().toLowerCase());
+                customizer.accept(config);
+                registry.register(new AdminModelDefinition(entityClass, config));
+        return this;
+    }
+
+    public AdminRegistry getRegistry() {
+        return registry;
+    }
+}
+\n# =================\n# ФАЙЛ: AdminModelConfig.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/api/AdminModelConfig.java\n# =================\n
+package com.reightvoid.jja.api;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import lombok.Getter;
+
+@Getter
+public class AdminModelConfig {
+    private String name;
+    private String path;
+
+    private List<String> listDisplay = new ArrayList<>();
+    private List<String> searchFields = new ArrayList<>();
+    private List<String> listFilters = new ArrayList<>();
+
+    public AdminModelConfig name(String name) {
+        this.name = name;
+        return this;
+    }
+
+    public AdminModelConfig path(String path) {
+        this.path = path;
+        return this;
+    }
+
+    public AdminModelConfig listDisplay(String... fields) {
+        listDisplay.addAll(List.of(fields));
+        return this;
+    }
+
+    public AdminModelConfig searchFields(String... fields) {
+        searchFields.addAll(List.of(fields));
+        return this;
+    }
+
+    public AdminModelConfig listFilters(String... fields) {
+        listFilters.addAll(List.of(fields));
+        return this;
+    }
+}
+\n# =================\n# ФАЙЛ: AdminModel.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/annotation/AdminModel.java\n# =================\n
+package com.reightvoid.jja.annotation;
+
+import java.lang.annotation.*;
+
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+public @interface AdminModel{
+    Class<?> value();
+    String name();
+    String path();
+} \n# =================\n# ФАЙЛ: AdminModelScanner.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/scanner/AdminModelScanner.java\n# =================\n
+package com.reightvoid.jja.scanner;
+
+import com.reightvoid.jja.annotation.AdminModel;
+import com.reightvoid.jja.api.AdminModelConfig;
+import com.reightvoid.jja.core.AdminModelDefinition;
+import com.reightvoid.jja.core.AdminRegistry;
+
+import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.ApplicationContext;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.util.ClassUtils;
+
+public class AdminModelScanner implements SmartInitializingSingleton {
+
+    private final ApplicationContext context;
+    private final AdminRegistry registry;
+
+    public AdminModelScanner(
+            ApplicationContext context,
+            AdminRegistry registry) {
+        this.context = context;
+        this.registry = registry;
+    }
+
+    @Override
+    public void afterSingletonsInstantiated() {
+        for (String beanName : context.getBeanDefinitionNames()) {
+
+            Class<?> beanType = context.getType(beanName);
+
+            if (beanType == null) {
+                continue;
+            }
+
+            Class<?> targetType = ClassUtils.getUserClass(beanType);
+
+            AdminModel annotation = AnnotatedElementUtils.findMergedAnnotation(
+                    targetType,
+                    AdminModel.class);
+
+            if (annotation == null) {
+                continue;
+            }
+            AdminModelConfig conf = new AdminModelConfig();
+            conf.name(annotation.name());
+            conf.path(annotation.path());
+            registry.register(
+                    new AdminModelDefinition(
+                            annotation.value(),
+                            conf));
+        }
+    }
+}\n# =================\n# ФАЙЛ: JjaAutoConfiguration.java\n# path /home/georchi71/Projects/Admin/jja/src/main/java/com/reightvoid/jja/autoconfigure/JjaAutoConfiguration.java\n# =================\n
+package com.reightvoid.jja.autoconfigure;
+
+import com.reightvoid.jja.controller.AdminController;
+import com.reightvoid.jja.core.AdminRegistry;
+import com.reightvoid.jja.scanner.AdminModelScanner;
+
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+
+@AutoConfiguration
+public class JjaAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AdminRegistry adminRegistry() {
+        return new AdminRegistry();
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public AdminModelScanner adminModelScanner(
+            ApplicationContext context,
+            AdminRegistry registry
+    ) {
+        return new AdminModelScanner(context, registry);
+    }
+    @Bean 
+    @ConditionalOnMissingBean 
+    public AdminController adminController(AdminRegistry registry)
+    {
+        return new AdminController(registry);
+    }
+    
+}

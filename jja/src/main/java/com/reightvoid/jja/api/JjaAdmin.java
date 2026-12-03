@@ -1,37 +1,68 @@
 package com.reightvoid.jja.api;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
-import com.reightvoid.jja.core.AdminModelDefinition;
-import com.reightvoid.jja.core.AdminRegistry;
-
 public class JjaAdmin {
-    private final AdminRegistry registry;
 
-    public JjaAdmin(AdminRegistry registry) {
-        this.registry = registry;
+    private final Map<Class<?>, AdminModelConfig> models =
+            new LinkedHashMap<>();
+
+    private final Set<Class<?>> excludedModels =
+            new LinkedHashSet<>();
+
+    public static JjaAdmin create() {
+        return new JjaAdmin();
     }
 
-    public static JjaAdmin create(AdminRegistry registry) {
-        return new JjaAdmin(registry);
-    }
-     public JjaAdmin register(Class<?> entityClass) {
+    public JjaAdmin register(Class<?> entityClass) {
         return register(entityClass, config -> {});
     }
 
-
     public JjaAdmin register(
             Class<?> entityClass,
-            Consumer<AdminModelConfig> customizer) {
-                AdminModelConfig config = new AdminModelConfig();
-                config.name(entityClass.getSimpleName());
-                config.path(entityClass.getSimpleName().toLowerCase());
-                customizer.accept(config);
-                registry.register(new AdminModelDefinition(entityClass, config));
+            Consumer<AdminModelConfig> customizer
+    ) {
+        if (entityClass == null || customizer == null) {
+            throw new IllegalArgumentException(
+                    "Entity class and customizer must not be null"
+            );
+        }
+
+        AdminModelConfig config = new AdminModelConfig();
+
+        config.name(entityClass.getSimpleName());
+        config.path(toPath(entityClass.getSimpleName()));
+
+        customizer.accept(config);
+
+        models.put(entityClass, config.copy());
+        excludedModels.remove(entityClass);
+
         return this;
     }
 
-    public AdminRegistry getRegistry() {
-        return registry;
+    public JjaAdmin exclude(Class<?> entityClass) {
+        models.remove(entityClass);
+        excludedModels.add(entityClass);
+        return this;
+    }
+
+    public AdminModelConfig getConfig(Class<?> entityClass) {
+        AdminModelConfig config = models.get(entityClass);
+        return config == null ? null : config.copy();
+    }
+
+    public boolean isExcluded(Class<?> entityClass) {
+        return excludedModels.contains(entityClass);
+    }
+
+    private String toPath(String name) {
+        return name
+                .replaceAll("([a-z0-9])([A-Z])", "$1-$2")
+                .toLowerCase();
     }
 }

@@ -1,3 +1,5 @@
 .qodo
 *.zip
 .vscode
+target
+dist

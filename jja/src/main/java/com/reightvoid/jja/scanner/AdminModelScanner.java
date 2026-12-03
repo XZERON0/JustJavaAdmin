@@ -1,53 +1,56 @@
 package com.reightvoid.jja.scanner;
 
-import com.reightvoid.jja.annotation.AdminModel;
-import com.reightvoid.jja.api.AdminModelConfig;
-import com.reightvoid.jja.core.AdminModelDefinition;
-import com.reightvoid.jja.core.AdminRegistry;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
 
-import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.util.ClassUtils;
 
-public class AdminModelScanner implements SmartInitializingSingleton {
+import com.reightvoid.jja.annotation.AdminModel;
+import com.reightvoid.jja.api.AdminModelConfig;
+
+/**
+ * Finds @AdminModel annotations on beans and turns them into configs.
+ */
+public class AdminModelScanner {
 
     private final ApplicationContext context;
-    private final AdminRegistry registry;
 
-    public AdminModelScanner(
-            ApplicationContext context,
-            AdminRegistry registry) {
+    public AdminModelScanner(ApplicationContext context) {
         this.context = context;
-        this.registry = registry;
     }
 
-    @Override
-    public void afterSingletonsInstantiated() {
+    public Map<Class<?>, AdminModelConfig> scan() {
+        Map<Class<?>, AdminModelConfig> result = new LinkedHashMap<>();
+
         for (String beanName : context.getBeanDefinitionNames()) {
-
-            Class<?> beanType = context.getType(beanName);
-
+            Class<?> beanType = context.getType(beanName, false);
             if (beanType == null) {
                 continue;
             }
-
             Class<?> targetType = ClassUtils.getUserClass(beanType);
 
-            AdminModel annotation = AnnotatedElementUtils.findMergedAnnotation(
-                    targetType,
-                    AdminModel.class);
+            Set<AdminModel> annotations =
+                    AnnotatedElementUtils.findMergedRepeatableAnnotations(targetType, AdminModel.class);
 
-            if (annotation == null) {
-                continue;
+            for (AdminModel a : annotations) {
+                AdminModelConfig config = new AdminModelConfig();
+                if (!a.name().isBlank()) {
+                    config.name(a.name());
+                }
+                if (!a.path().isBlank()) {
+                    config.path(a.path());
+                }
+                config.listDisplay(a.listDisplay());
+                config.searchFields(a.searchFields());
+                config.listFilters(a.listFilters());
+                config.hideFields(a.hideFields());
+                config.readOnlyFields(a.readOnlyFields());
+                result.put(a.value(), config);
             }
-            AdminModelConfig conf = new AdminModelConfig();
-            conf.name(annotation.name());
-            conf.path(annotation.path());
-            registry.register(
-                    new AdminModelDefinition(
-                            annotation.value(),
-                            conf));
         }
+        return result;
     }
 }
