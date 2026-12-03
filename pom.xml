@@ -2,9 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
 	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
-	<groupId>com.reightvoid</groupId>
+	<groupId>io.github.xzeron0</groupId>
 	<artifactId>jja-build</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
 	<packaging>pom</packaging>
 	<name>Just Java Admin (aggregator)</name>
 	<!-- Build both with one command:  mvn clean install   (add -Pprebuilt-ui to skip Node) -->
