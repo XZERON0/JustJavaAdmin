@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.reightvoid.jja.controller.AdminAuthController;
 import com.reightvoid.jja.controller.AdminController;
 import com.reightvoid.jja.dto.ApiError;
 
@@ -20,8 +21,12 @@ import jakarta.persistence.PersistenceException;
 
 /**
  * Error mapping for the admin API only (does not touch the host app's controllers).
+ *
+ * Note: this is an MVC-level handler. Errors raised earlier, inside the host application's
+ * Spring Security filter chain, never reach it and are answered by the host's own
+ * AuthenticationEntryPoint / AccessDeniedHandler; the UI copes with both.
  */
-@RestControllerAdvice(assignableTypes = AdminController.class)
+@RestControllerAdvice(assignableTypes = { AdminController.class, AdminAuthController.class })
 public class AdminExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AdminExceptionHandler.class);
@@ -40,6 +45,13 @@ public class AdminExceptionHandler {
     public ResponseEntity<ApiError> denied(AdminAccessDeniedException e) {
         return body(e.isUnauthenticated() ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN,
                 e.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(AdminTooManyRequestsException.class)
+    public ResponseEntity<ApiError> tooMany(AdminTooManyRequestsException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After", String.valueOf(e.getRetryAfterSeconds()))
+                .body(new ApiError(HttpStatus.TOO_MANY_REQUESTS.value(), e.getMessage(), Map.of()));
     }
 
     @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)

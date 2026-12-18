@@ -15,7 +15,7 @@
 
     <groupId>io.github.xzeron0</groupId>
     <artifactId>jja</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 
     <name>Just Java Admin</name>
     <description>Automatic and customizable admin panel backend for Spring Boot and JPA applications.</description>
@@ -69,7 +69,13 @@
             <artifactId>spring-boot-starter-data-jpa</artifactId>
         </dependency>
 
-        <!-- Optional Spring Security integration -->
+        <!-- BCrypt for LOCAL mode. Only the crypto module: it registers nothing in the host application. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
+
+        <!-- Optional Spring Security integration (EXTERNAL mode) -->
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-core</artifactId>

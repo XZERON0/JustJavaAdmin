@@ -15,7 +15,7 @@
 
     <groupId>io.github.xzeron0</groupId>
     <artifactId>jja-ui</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 
     <name>Just Java Admin UI</name>
     <description>Ready-made Vue administration interface for Just Java Admin.</description>
@@ -209,6 +209,37 @@
     </build>
 
     <profiles>
+
+        <!--
+          Standalone admin: an executable jar that connects to ANOTHER application's database.
+            mvn clean package -Pstandalone [-Pprebuilt-ui]   ->  target/jja-ui-<version>-standalone.jar
+          The jar has no JDBC driver and no entities; add them at start-up with
+          -Dloader.path=/opt/jja/lib (see "Standalone" in README.md).
+        -->
+        <profile>
+            <id>standalone</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.springframework.boot</groupId>
+                        <artifactId>spring-boot-maven-plugin</artifactId>
+                        <configuration>
+                            <classifier>standalone</classifier>
+                            <mainClass>com.reightvoid.jja.standalone.JjaStandaloneApplication</mainClass>
+                            <layout>ZIP</layout>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>repackage-standalone</id>
+                                <goals>
+                                    <goal>repackage</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
 
         <!-- Use existing frontend/dist without installing Node -->
         <profile>

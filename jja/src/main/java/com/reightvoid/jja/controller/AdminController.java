@@ -59,7 +59,8 @@ public class AdminController {
     @GetMapping("/info")
     public InfoResponse info() {
         authorize(AdminOperation.VIEW, null);
-        return new InfoResponse(properties.getTitle(), policy.currentUser());
+        return new InfoResponse(properties.getTitle(), policy.currentUser(),
+                properties.getSecurity().getMode().name().toLowerCase(java.util.Locale.ROOT));
     }
 
     @GetMapping("/models")
